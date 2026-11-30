@@ -160,6 +160,7 @@ export const getRecentWorkouts = async (req, res) => {
       .sort({ date: -1 })
       .limit(3)
       .select('routineName date durationMinutes exercises');
+      console.log("workouts=",workouts)
 
     const recentWorkouts = workouts.map(workout => {
       // Get unique muscle groups

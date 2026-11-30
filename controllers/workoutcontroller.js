@@ -147,7 +147,7 @@ export const getPreviousWorkoutByRoutineId = async (req, res) => {
         data: null,
       });
     }
-console.log("previousWorkout is ",previousWorkout)
+    console.log("previousWorkout is ", previousWorkout)
     return res.status(200).json({
       success: true,
       message: 'Previous workout fetched successfully',
@@ -183,13 +183,13 @@ export const getWorkoutByRoutineId = async (req, res) => {
     }
 
     // Find routine and populate exercises
-   const routine = await Routine.findOne({
-  _id: routineId,
-  // userId: req.user.id,
-}).populate({
-  path: 'exercises.exerciseId',
-  model: 'Exercise',
-});
+    const routine = await Routine.findOne({
+      _id: routineId,
+      // userId: req.user.id,
+    }).populate({
+      path: 'exercises.exerciseId',
+      model: 'Exercise',
+    });
     console.log('Routine fetched successfully:', routine?.exercises);
 
     if (!routine) {
@@ -464,7 +464,10 @@ export const logWorkout = async (req, res) => {
       exercises,
       notes,
       status,
+      // duration,
+      // endTime
     } = req.body;
+    console.log("duration = ", req.body)
 
     // Validate user ID
     if (!mongoose.Types.ObjectId.isValid(userId)) {
@@ -646,7 +649,8 @@ export const logWorkout = async (req, res) => {
       date: date ? new Date(date) : new Date(),
       startTime: parsedStartTime,
       endTime: parsedEndTime,
-      durationMinutes: calculatedDuration,
+      // durationMinutes: calculatedDuration,
+      durationMinutes,
       exercises: formattedExercises,
       notes: notes || '',
       totalSets,
@@ -1352,7 +1356,7 @@ export const getTodayWorkoutSession = async (req, res) => {
   try {
     const { routineId } = req.params;
     const userId = req.user.id;
-console.log('Fetching today workout session for user:', userId, 'and routine:', routineId);
+    console.log('Fetching today workout session for user:', userId, 'and routine:', routineId);
     // Validate routine ID
     if (!mongoose.Types.ObjectId.isValid(routineId)) {
       return res.status(400).json({
@@ -1473,13 +1477,13 @@ export const createWorkoutSession = async (req, res) => {
 
       const validSets = (exercise.sets || [])
         .filter(set => set.weight !== '' && set.weight != null &&
-                       set.reps !== '' && set.reps != null)
+          set.reps !== '' && set.reps != null)
         .map((set, index) => {
           const weight = Number(set.weight);
           const reps = Number(set.reps);
 
           if (!Number.isFinite(weight) || weight < 0 ||
-              !Number.isInteger(reps) || reps < 1) {
+            !Number.isInteger(reps) || reps < 1) {
             throw new Error(`Invalid weight or reps for ${exercise.exerciseName}`);
           }
 
@@ -1557,11 +1561,11 @@ export const getWorkoutHistory = async (req, res) => {
         now.getMonth(),
         1
       );
-    } 
+    }
     else if (filter === 'Last 3 Months') {
       startDate = new Date(now);
       startDate.setMonth(startDate.getMonth() - 3);
-    } 
+    }
     else if (filter === 'This Year') {
       startDate = new Date(now.getFullYear(), 0, 1);
     }
