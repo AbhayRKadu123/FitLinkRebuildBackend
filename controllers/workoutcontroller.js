@@ -232,6 +232,7 @@ export const updateWorkoutSession = async (req, res) => {
       notes,
       status,
     } = req.body;
+    console.log('Update workout session data:', req.body);
 
     // Validate IDs
     if (!mongoose.Types.ObjectId.isValid(sessionId)) {
@@ -1413,7 +1414,7 @@ export const createWorkoutSession = async (req, res) => {
       exercises,
       status,
     } = req.body;
-
+    console.log('Creating workout session for user:', userId, 'with data:', req.body);
     // Validate routine ID
     if (!mongoose.Types.ObjectId.isValid(routineId)) {
       return res.status(400).json({
