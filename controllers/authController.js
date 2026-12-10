@@ -82,6 +82,7 @@ export const registerUser = async (req, res) => {
 export const loginUser = async (req, res) => {
     try {
         console.log("user login ")
+         startNotificationJob(token);
         const { email, password } = req.body;
 
         // Validate required fields

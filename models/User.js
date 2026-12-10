@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
             minlength: 2,
             maxlength: 50
         },
+        notificationToken: {
+            type: String,
+            default: ''
+        },
 
         email: {
             type: String,

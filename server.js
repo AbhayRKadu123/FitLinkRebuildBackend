@@ -8,6 +8,8 @@ import routineRoutes from './routes/workoutroute.js';
 import userRoutes from './routes/UserRouter.js';
 import  homepagerouter from './routes/HomePageRoutes.js'
 import stepRoutes from './routes/stepRoutes.js';
+import './config/firebase.js';
+import { startNotificationJob } from './jobs/notificationJob.js';
 dotenv.config();
 
 const app = express();
@@ -38,6 +40,7 @@ const startServer = async () => {
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
+            startNotificationJob();
         });
 
     } catch (error) {
