@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import routineRoutes from './routes/workoutroute.js';
 import userRoutes from './routes/UserRouter.js';
 import  homepagerouter from './routes/HomePageRoutes.js'
+import stepRoutes from './routes/stepRoutes.js';
 dotenv.config();
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/api/routines', routineRoutes);
 
 app.use('/api/auth', authRoutes);
 // Server configuration
+app.use('/api/steps', stepRoutes);
 const PORT = process.env.PORT || 5000;
 
 // Start server
