@@ -70,7 +70,7 @@ export const syncSteps = async (req, res) => {
         await activity.save();
 
         // Check dynamic daily goal
-        if (activity.steps >= Goal) {
+        if (activity.steps >= goal) {
 
             // Claim notification only once
             const claimed = await StepActivity.findOneAndUpdate(
@@ -93,7 +93,7 @@ export const syncSteps = async (req, res) => {
                         await sendTestNotification({
                             fcmToken: user.notificationToken,
                             title: 'Daily Step Goal Completed! 🎉',
-                            body: `Amazing work! You completed your ${Goal.toLocaleString()} step goal today. Keep moving!`,
+                            body: `Amazing work! You completed your ${goal.toLocaleString()} step goal today. Keep moving!`,
                         });
 
                         console.log('Step goal notification sent!');
