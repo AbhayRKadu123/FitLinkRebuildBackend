@@ -87,7 +87,7 @@ export const syncSteps = async (req, res) => {
             if (claimed) {
                 try {
                     const user = await User.findById(userId)
-                        .select('fcmToken');
+                        .select('notificationToken');
 
                     if (user?.fcmToken) {
                         await sendTestNotification({
