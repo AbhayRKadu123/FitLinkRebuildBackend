@@ -8,6 +8,7 @@ import routineRoutes from './routes/workoutroute.js';
 import userRoutes from './routes/UserRouter.js';
 import  homepagerouter from './routes/HomePageRoutes.js'
 import stepRoutes from './routes/stepRoutes.js';
+import fcmrouter from './routes/NotificationRoute.js';
 import './config/firebase.js';
 import { startNotificationJob } from './jobs/notificationJob.js';
 dotenv.config();
@@ -23,6 +24,7 @@ app.get('/', async (req, res) => {
     res.status(200).send('FitLink Backend is running!');
 });
 app.use('/api/homepagedata',homepagerouter)
+app.use('/api/notifications', fcmrouter);
 
 app.use('/api/userinfo', userRoutes);
 

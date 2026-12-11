@@ -82,7 +82,7 @@ export const registerUser = async (req, res) => {
 export const loginUser = async (req, res) => {
     try {
         console.log("user login ")
-         startNotificationJob(token);
+        //  startNotificationJob(token);
         const { email, password } = req.body;
 
         // Validate required fields
@@ -139,7 +139,8 @@ export const loginUser = async (req, res) => {
                 id: user._id,
                 name: user.name,
                 email: user.email,
-                profileImage: user.profileImage
+                profileImage: user.profileImage,
+                fcmToken: user.fcmToken
             }
         });
 

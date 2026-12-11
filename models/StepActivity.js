@@ -28,6 +28,10 @@ const stepActivitySchema = new mongoose.Schema(
             type: Number,
             default: 0,
         },
+        tenKNotificationSent: {
+    type: Boolean,
+    default: false,
+},
 
         calories: {
             type: Number,

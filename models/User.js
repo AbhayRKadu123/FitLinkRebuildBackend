@@ -14,6 +14,11 @@ const userSchema = new mongoose.Schema(
             type: String,
             default: ''
         },
+        stepgoal: {
+            type: Number,
+            default: 10000,
+            min: 0
+        },
 
         email: {
             type: String,

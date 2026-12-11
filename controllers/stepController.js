@@ -1,10 +1,17 @@
 import StepActivity from '../models/StepActivity.js';
 
-
+import { sendTestNotification } from '../services/notificationService.js';
+import User from '../models/User.js';
 // POST /steps/sync
+// TEST_FCM_TOKEN=""
+
 export const syncSteps = async (req, res) => {
     try {
         const userId = req.user.id;
+        let Goal=0
+        let userdetails=await User.findById(userId);
+        console.log("userdetails=",userdetails?.stepgoal)
+        Goal = userdetails?.stepgoal || 10000;
 
         const {
             date,
@@ -32,14 +39,17 @@ export const syncSteps = async (req, res) => {
             });
         }
 
-        // Save the highest step count received for this day.
-        // This prevents an older sensor update from reducing steps.
+        // Save the highest step count.
         const activity = await StepActivity.findOneAndUpdate(
             { userId, date },
             {
                 $max: { steps },
                 $set: { goal },
-                $setOnInsert: { userId, date },
+                $setOnInsert: {
+                    userId,
+                    date,
+                    tenKNotificationSent: false,
+                },
             },
             {
                 new: true,
@@ -48,7 +58,7 @@ export const syncSteps = async (req, res) => {
             }
         );
 
-        // Calculate stats from the saved step count
+        // Calculate stats
         activity.distance = Number(
             (activity.steps * 0.0007).toFixed(2)
         );
@@ -58,6 +68,49 @@ export const syncSteps = async (req, res) => {
         );
 
         await activity.save();
+
+        // Check dynamic daily goal
+        if (activity.steps >= Goal) {
+
+            // Claim notification only once
+            const claimed = await StepActivity.findOneAndUpdate(
+                {
+                    _id: activity._id,
+                    tenKNotificationSent: { $ne: true },
+                },
+                {
+                    $set: { tenKNotificationSent: true },
+                },
+                { new: true }
+            );
+
+            if (claimed) {
+                try {
+                    const user = await User.findById(userId)
+                        .select('fcmToken');
+
+                    if (user?.fcmToken) {
+                        await sendTestNotification({
+                            fcmToken: user.notificationToken,
+                            title: 'Daily Step Goal Completed! 🎉',
+                            body: `Amazing work! You completed your ${Goal.toLocaleString()} step goal today. Keep moving!`,
+                        });
+
+                        console.log('Step goal notification sent!');
+                    } else {
+                        console.log('No FCM token found.');
+                    }
+                } catch (notificationError) {
+                    console.log('Notification error:', notificationError);
+
+                    // Allow retry on next sync if sending fails.
+                    await StepActivity.updateOne(
+                        { _id: activity._id },
+                        { $set: { tenKNotificationSent: false } }
+                    );
+                }
+            }
+        }
 
         return res.status(200).json({
             success: true,
@@ -75,6 +128,7 @@ export const syncSteps = async (req, res) => {
         });
     }
 };
+
 
 
 // GET /steps/today?date=YYYY-MM-DD

@@ -1,11 +1,14 @@
+import 'dotenv/config';
 
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
-import { createRequire } from 'module';
 
-const require = createRequire(import.meta.url);
-
-const serviceAccount = require('./firebase-service-account.json');
+const serviceAccount = {
+    type: 'service_account',
+    project_id: process.env.FIREBASE_PROJECT_ID,
+    private_key: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    client_email: process.env.FIREBASE_CLIENT_EMAIL,
+};
 
 const firebaseApp = getApps().length
     ? getApps()[0]
