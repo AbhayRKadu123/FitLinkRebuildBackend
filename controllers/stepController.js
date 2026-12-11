@@ -8,15 +8,15 @@ import User from '../models/User.js';
 export const syncSteps = async (req, res) => {
     try {
         const userId = req.user.id;
-        let Goal=0
+        let goal=0
         let userdetails=await User.findById(userId);
         console.log("userdetails=",userdetails?.stepgoal)
-        Goal = userdetails?.stepgoal || 10000;
+        goal = userdetails?.stepgoal || 10000;
 
         const {
             date,
             steps,
-            goal = 10000,
+           
         } = req.body;
 
         // Validation
