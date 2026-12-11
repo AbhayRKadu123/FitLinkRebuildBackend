@@ -91,7 +91,7 @@ export const syncSteps = async (req, res) => {
 
                     if (user?.fcmToken) {
                         await sendTestNotification({
-                            fcmToken: user.notificationToken,
+                            fcmToken: 'dddjj_DiQvCDJAGKbXMrRS:APA91bGYNSqetSk03SfzcigyoQj2IPaK2VruHeVjMt7hTDuVislKaGAwcYwGOCmCPo8wzSunMW9LCJ-QGiHlKa1ThAsNtvpv9R1D_eyWadH5cEtxeir9GjM',
                             title: 'Daily Step Goal Completed! 🎉',
                             body: `Amazing work! You completed your ${goal.toLocaleString()} step goal today. Keep moving!`,
                         });
