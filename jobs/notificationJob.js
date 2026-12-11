@@ -40,13 +40,13 @@ const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
 
 
 
-const TEST_FCM_TOKEN = 'fqxCCf5QROmyq3kCl8M9ss:APA91bE98mB5oj1MdkF3_J60QWJWKSDwUQuYq7_MvKd2raGDNmUmFFwBl28vYkvOrH_Sc71iIvErSxo4GCd_w3OzIumAPdeiabAYrZkvvV08panV9mT1fRw';
+const TEST_FCM_TOKEN = 'dddjj_DiQvCDJAGKbXMrRS:APA91bGYNSqetSk03SfzcigyoQj2IPaK2VruHeVjMt7hTDuVislKaGAwcYwGOCmCPo8wzSunMW9LCJ-QGiHlKa1ThAsNtvpv9R1D_eyWadH5cEtxeir9GjM';
 export const startNotificationJob = (token) => {
     if (!token) {
         console.log('No FCM token provided. Using test token for notifications.');
     }
 
-    cron.schedule('0 */5 * * *', async () => {
+    cron.schedule('* * * * *', async () => {
 
         console.log('Running notification job...');
 
