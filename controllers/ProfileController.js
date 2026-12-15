@@ -6,7 +6,7 @@ import GetUserDetails from '../utils/GetUserDetails.js';
 export const getProfileData = async (req, res) => {
   try {
     const userId = req.user.id;
-    console.log("GetUserDetail",GetUserDetail)
+    console.log("GetUserDetail", GetUserDetail)
 
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({
@@ -105,10 +105,20 @@ export const getProfileData = async (req, res) => {
     });
   }
 };
+export const updateProfileData = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { name, goal, calories, protein } = req.body;
+  }
+  catch (error) {
+    console.error('Update profile data error:', error);
+  }
+}
+
 export const GetUserDetail = async (req, res) => {
   try {
     const userDetails = await GetUserDetails(req.user.id);
-    console.log("get user details",userDetails)
+    console.log("get user details", userDetails)
 
     if (!userDetails) {
       return res.status(404).json({

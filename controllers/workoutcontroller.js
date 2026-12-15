@@ -1716,7 +1716,53 @@ export const getWorkoutSessionById = async (req, res) => {
     });
   }
 };
+export const DeleteExerciseFromRoutine = async (req, res) => {
+  try {
+    const { routineId, exerciseId } = req.params;
+    const userId = req.user.id;}catch (error) {
+    console.error('Delete exercise from routine error:', error);    }
+}
 
+export const addexercise = async (req, res) => {
+  try {
+    console.log('Adding exercise to routine:', req.body)
+    let { exerciseId } = req.body;
+    let userId = req.user.id;
+    let exercise = await Exercise.findOne({ _id: exerciseId });
+    console.log('Exercise found:', exercise);
+    if (!exercise) { return res.status(404).json({ success: false, message: 'Exercise not found' }); }
+    // let Count = await Routine.findOne({ _id: req.params.routineId, 'exercises.exerciseId': exerciseId });
+    const routine = await Routine.findById(req.params.routineId);
+    const Count = routine.exercises.length;
+    let exercisedata = {
+      exerciseId: exerciseId,
+      sets: 3,
+      reps: 10,
+      restSeconds: 60,
+      // order: Count + 1,
+      notes: 'Default notes'
+    }
+    console.log('Exercise data to add:', exercisedata);
+
+
+    let result = await Routine.findOneAndUpdate({ _id: req.params.routineId }, { $push: { exercises: exercisedata } }, { new: true });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Workout history fetched successfully',
+    });
+
+
+  } catch (error) {
+    console.error('Get workout history error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to Add exercise',
+      // error: error.message,
+    });
+  }
+}
 
 // export const createRoutine = async (req, res) => {
 //   try {

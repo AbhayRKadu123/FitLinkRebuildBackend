@@ -6,6 +6,7 @@ import { getExercises } from '../controllers/workoutcontroller.js';
 import {getAllRoutines} from '../controllers/workoutcontroller.js';
 import {logWorkout} from '../controllers/workoutcontroller.js';
 import {getWorkoutByRoutineId} from '../controllers/workoutcontroller.js';
+import {addexercise} from '../controllers/workoutcontroller.js';
 import {deleteRoutine,getRoutineById,
     updateRoutine,
 } from '../controllers/workoutcontroller.js';
@@ -14,6 +15,7 @@ import  {  getPreviousWorkoutByRoutineId} from "../controllers/workoutcontroller
 import {updateWorkoutSession} from '../controllers/workoutcontroller.js';
 import {createWorkoutSession} from '../controllers/workoutcontroller.js';
 import { getWorkoutSessionById } from '../controllers/workoutcontroller.js';
+import { DeleteExerciseFromRoutine } from '../controllers/workoutcontroller.js';
 // import authMiddleware from "../middleware/"
 import {getWorkoutHistory} from '../controllers/workoutcontroller.js';
 import {getTodayWorkoutSession} from '../controllers/workoutcontroller.js';
@@ -27,6 +29,7 @@ routineRoutes.post('/newroutine',authMiddleware, createRoutine);
 routineRoutes.get('/getAllRoutines',authMiddleware, getAllRoutines);
 routineRoutes.get('/getWorkoutByRoutineId/:routineId', authMiddleware, getWorkoutByRoutineId);
 routineRoutes.delete('/deleteRoutine/:routineId', authMiddleware, deleteRoutine);
+routineRoutes.put('/deleteExercise/:routineId/:exerciseId', authMiddleware, DeleteExerciseFromRoutine);
 routineRoutes.get(
     '/getRoutineById/:routineId',
     authMiddleware,
@@ -43,6 +46,7 @@ routineRoutes.delete(
   authMiddleware,
   deleteWorkoutHistory
 );
+routineRoutes.put("/addexercise/:routineId", authMiddleware, addexercise);
 routineRoutes.get('/history', authMiddleware, getWorkoutHistory);
 // PUT: Update routine
 routineRoutes.get(

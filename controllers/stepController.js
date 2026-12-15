@@ -13,7 +13,7 @@ export const syncSteps = async (req, res) => {
         let goal = 0
         let userdetails = await User.findById(userId);
         console.log("userdetails=", userdetails?.stepgoal)
-        goal = 300;
+        goal = userdetails?.stepgoal||1000;
 
         const {
             date,
@@ -91,12 +91,12 @@ export const syncSteps = async (req, res) => {
                     const user = await User.findById(userId)
                         .select('notificationToken');
 
-                    if ( userDetails?.notificationToken) {
+                    if (userDetails?.notificationToken) {
                         console.log('Sending step goal notification to user:', userId);
                         await sendTestNotification({
-                            fcmToken: userDetails?.notificationToken ,
+                            fcmToken: userDetails?.notificationToken,
                             title: 'Daily Step Goal Completed! 🎉',
-                            body: `Amazing work! You completed your 100 step goal today. Keep moving!`,
+                            body: `Amazing work! You completed your ${goal} step goal today. Keep moving!`,
                         });
 
                         console.log('Step goal notification sent!');
@@ -155,7 +155,7 @@ export const getTodaySteps = async (req, res) => {
                     userId,
                     date,
                     steps: 0,
-                    goal: 300,
+                    goal: goal,
                     distance: 0,
                     calories: 0,
                 },
