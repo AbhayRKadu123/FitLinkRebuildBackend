@@ -13,7 +13,7 @@ export const syncSteps = async (req, res) => {
         let goal = 0
         let userdetails = await User.findById(userId);
         console.log("userdetails=", userdetails?.stepgoal)
-        goal = userdetails?.stepgoal || 10000;
+        goal = userdetails?.stepgoal || 100;
 
         const {
             date,
