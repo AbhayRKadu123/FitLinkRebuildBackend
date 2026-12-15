@@ -91,9 +91,10 @@ export const syncSteps = async (req, res) => {
                     const user = await User.findById(userId)
                         .select('notificationToken');
 
-                    if (user?.fcmToken) {
+                    if ( userDetails?.notificationToken) {
+                        console.log('Sending step goal notification to user:', userId);
                         await sendTestNotification({
-                            fcmToken: userDetails?.notificationToken||"fAuvVYQ2SkKfOQ2ns9XoHS:APA91bHtY9iLfPwgYrh9voWrLYkUnDfh9Wq229VKKSJwGCtq5bt_CSRDQ17QYFKisMUQNcJRj1OQEWhYPu1IKqpsf0KLYKEFPfxZ-HWhTtcmymGdgMr9y9E" ,
+                            fcmToken: userDetails?.notificationToken ,
                             title: 'Daily Step Goal Completed! 🎉',
                             body: `Amazing work! You completed your 100 step goal today. Keep moving!`,
                         });
