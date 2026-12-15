@@ -13,7 +13,7 @@ export const syncSteps = async (req, res) => {
         let goal = 0
         let userdetails = await User.findById(userId);
         console.log("userdetails=", userdetails?.stepgoal)
-        goal = userdetails?.stepgoal || 100;
+        goal = 300;
 
         const {
             date,
@@ -154,7 +154,7 @@ export const getTodaySteps = async (req, res) => {
                     userId,
                     date,
                     steps: 0,
-                    goal: 10000,
+                    goal: 300,
                     distance: 0,
                     calories: 0,
                 },
