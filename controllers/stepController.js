@@ -2,21 +2,23 @@ import StepActivity from '../models/StepActivity.js';
 
 import { sendTestNotification } from '../services/notificationService.js';
 import User from '../models/User.js';
+import GetUserDetails from '../utils/GetUserDetails.js';
 // POST /steps/sync
 // TEST_FCM_TOKEN=""
 
 export const syncSteps = async (req, res) => {
     try {
         const userId = req.user.id;
-        let goal=0
-        let userdetails=await User.findById(userId);
-        console.log("userdetails=",userdetails?.stepgoal)
+        let userDetails = await GetUserDetails(req.user.id);
+        let goal = 0
+        let userdetails = await User.findById(userId);
+        console.log("userdetails=", userdetails?.stepgoal)
         goal = userdetails?.stepgoal || 10000;
 
         const {
             date,
             steps,
-           
+
         } = req.body;
 
         // Validation
@@ -91,9 +93,9 @@ export const syncSteps = async (req, res) => {
 
                     if (user?.fcmToken) {
                         await sendTestNotification({
-                            fcmToken: 'dddjj_DiQvCDJAGKbXMrRS:APA91bGYNSqetSk03SfzcigyoQj2IPaK2VruHeVjMt7hTDuVislKaGAwcYwGOCmCPo8wzSunMW9LCJ-QGiHlKa1ThAsNtvpv9R1D_eyWadH5cEtxeir9GjM',
+                            fcmToken: userDetails?.notificationToken||"fAuvVYQ2SkKfOQ2ns9XoHS:APA91bHtY9iLfPwgYrh9voWrLYkUnDfh9Wq229VKKSJwGCtq5bt_CSRDQ17QYFKisMUQNcJRj1OQEWhYPu1IKqpsf0KLYKEFPfxZ-HWhTtcmymGdgMr9y9E" ,
                             title: 'Daily Step Goal Completed! 🎉',
-                            body: `Amazing work! You completed your ${goal.toLocaleString()} step goal today. Keep moving!`,
+                            body: `Amazing work! You completed your 100 step goal today. Keep moving!`,
                         });
 
                         console.log('Step goal notification sent!');
@@ -207,3 +209,8 @@ export const getStepHistory = async (req, res) => {
         });
     }
 };
+export const GetNotifications = async (req, res) => {
+
+
+
+}

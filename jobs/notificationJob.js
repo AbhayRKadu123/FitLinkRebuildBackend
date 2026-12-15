@@ -1,7 +1,9 @@
 
 import cron from 'node-cron';
 import { sendTestNotification } from '../services/notificationService.js';
-
+import GetUserDetails from '../utils/GetUserDetails.js';
+import mongoose from 'mongoose';
+import User from '../models/User.js';
 // Replace this with your actual FCM token temporarily
 // const TEST_FCM_TOKEN = 'YOUR_FCM_TOKEN_HERE';
 
@@ -38,10 +40,17 @@ const quotes = [
 
 const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
 
+// const mongoose = require('mongoose');
 
+const userId = new mongoose.Types.ObjectId('6b169f6e55ec4dd0fb8fda0d');
 
-const TEST_FCM_TOKEN = 'dddjj_DiQvCDJAGKbXMrRS:APA91bGYNSqetSk03SfzcigyoQj2IPaK2VruHeVjMt7hTDuVislKaGAwcYwGOCmCPo8wzSunMW9LCJ-QGiHlKa1ThAsNtvpv9R1D_eyWadH5cEtxeir9GjM';
-export const startNotificationJob = (token) => {
+const TEST_FCM_TOKEN = 'notificationToken';
+console.log('Retrieved FCM token:', TEST_FCM_TOKEN);
+// const TEST_FCM_TOKEN = 'fAuvVYQ2SkKfOQ2ns9XoHS:APA91bHtY9iLfPwgYrh9voWrLYkUnDfh9Wq229VKKSJwGCtq5bt_CSRDQ17QYFKisMUQNcJRj1OQEWhYPu1IKqpsf0KLYKEFPfxZ-HWhTtcmymGdgMr9y9E';
+export const startNotificationJob = async (token) => {
+    let userdetail = await GetUserDetails(userId);
+console.log('User Details:', userdetail);
+
     if (!token) {
         console.log('No FCM token provided. Using test token for notifications.');
     }
@@ -51,12 +60,12 @@ export const startNotificationJob = (token) => {
         console.log('Running notification job...');
 
         try {
-            await sendTestNotification({
-                fcmToken: TEST_FCM_TOKEN,
-                title: randomQuote.title,
-                body: randomQuote.body,
-                // imageUrl: 'https://placehold.co/600x300/png',
-            });
+            // await sendTestNotification({
+            //     fcmToken:userdetail?.notificationToken|| TEST_FCM_TOKEN,
+            //     title: randomQuote.title,
+            //     body: randomQuote.body,
+            //     // imageUrl: 'https://placehold.co/600x300/png',
+            // });
         } catch (error) {
             console.log('Notification job failed:', error.message);
         }
