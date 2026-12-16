@@ -1716,12 +1716,75 @@ export const getWorkoutSessionById = async (req, res) => {
     });
   }
 };
-export const DeleteExerciseFromRoutine = async (req, res) => {
+export const deleteExerciseFromRoutine = async (req, res) => {
   try {
     const { routineId, exerciseId } = req.params;
-    const userId = req.user.id;}catch (error) {
-    console.error('Delete exercise from routine error:', error);    }
-}
+    const userId = req.user.id;
+
+    // Validate IDs
+    if (
+      !mongoose.Types.ObjectId.isValid(routineId) ||
+      !mongoose.Types.ObjectId.isValid(exerciseId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid routine or exercise ID',
+      });
+    }
+
+    // Find routine belonging to logged-in user
+    const routine = await Routine.findOne({
+      _id: routineId,
+      userId,
+    });
+
+    if (!routine) {
+      return res.status(404).json({
+        success: false,
+        message: 'Routine not found',
+      });
+    }
+
+    // Check whether exercise exists
+    const exerciseExists = routine.exercises.some(
+      item => String(item.exerciseId) === String(exerciseId)
+    );
+
+    if (!exerciseExists) {
+      return res.status(404).json({
+        success: false,
+        message: 'Exercise not found in this routine',
+      });
+    }
+
+    // Remove exercise
+    routine.exercises = routine.exercises.filter(
+      item => String(item.exerciseId) !== String(exerciseId)
+    );
+
+    // Update exercise order
+    routine.exercises.forEach((item, index) => {
+      item.order = index + 1;
+    });
+
+    await routine.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Exercise removed successfully',
+      data: routine,
+    });
+
+  } catch (error) {
+    console.log('Delete exercise error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove exercise',
+      error: error.message,
+    });
+  }
+};
 
 export const addexercise = async (req, res) => {
   try {

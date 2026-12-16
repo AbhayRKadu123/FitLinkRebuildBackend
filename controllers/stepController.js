@@ -131,9 +131,6 @@ export const syncSteps = async (req, res) => {
         });
     }
 };
-
-
-
 // GET /steps/today?date=YYYY-MM-DD
 export const getTodaySteps = async (req, res) => {
     try {
@@ -143,19 +140,26 @@ export const getTodaySteps = async (req, res) => {
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
             return res.status(400).json({
                 success: false,
-                message: 'Valid date is required',
+                message: 'Valid date is required (YYYY-MM-DD)',
             });
         }
 
-        // Get today's record, or create a zero-step record
+        // Get user's step goal
+        const user = await User.findById(userId).select('stepgoal');
+
+        const goal = user?.stepgoal ?? 10000;
+
+        // Get today's step activity
         const activity = await StepActivity.findOneAndUpdate(
             { userId, date },
             {
+                $set: {
+                    goal: goal,
+                },
                 $setOnInsert: {
                     userId,
                     date,
                     steps: 0,
-                    goal: goal,
                     distance: 0,
                     calories: 0,
                 },
@@ -183,6 +187,58 @@ export const getTodaySteps = async (req, res) => {
         });
     }
 };
+
+
+
+// // GET /steps/today?date=YYYY-MM-DD
+// export const getTodaySteps = async (req, res) => {
+//     try {
+//         const userId = req.user.id;
+//         const { date } = req.query;
+
+//         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+//             return res.status(400).json({
+//                 success: false,
+//                 message: 'Valid date is required',
+//             });
+//         }
+
+//         // Get today's record, or create a zero-step record
+//         const activity = await StepActivity.findOneAndUpdate(
+//             { userId, date },
+//             {
+//                 $setOnInsert: {
+//                     userId,
+//                     date,
+//                     steps: 0,
+//                     goal: goal,
+//                     distance: 0,
+//                     calories: 0,
+//                 },
+//             },
+//             {
+//                 new: true,
+//                 upsert: true,
+//                 runValidators: true,
+//             }
+//         );
+
+//         return res.status(200).json({
+//             success: true,
+//             message: 'Today steps fetched successfully',
+//             data: activity,
+//         });
+
+//     } catch (error) {
+//         console.log('Get today steps error:', error);
+
+//         return res.status(500).json({
+//             success: false,
+//             message: 'Failed to fetch today steps',
+//             error: error.message,
+//         });
+//     }
+// };
 
 
 // GET /steps/history
