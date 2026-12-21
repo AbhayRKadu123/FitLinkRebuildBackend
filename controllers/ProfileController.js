@@ -143,3 +143,129 @@ export const GetUserDetail = async (req, res) => {
     });
   }
 };
+
+
+import UserGoal from '../models/UserGoal.js';
+
+export const UpdateUserGoals = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const {
+      fitnessGoal,
+      currentWeight,
+      targetWeight,
+      weeklyWorkoutGoal,
+    } = req.body;
+
+    // Validate required fields
+    if (
+      !fitnessGoal ||
+      currentWeight === undefined ||
+      targetWeight === undefined ||
+      weeklyWorkoutGoal === undefined
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'All goal fields are required.',
+      });
+    }
+
+    // Validate fitness goal
+    const allowedGoals = [
+      'Lose Weight',
+      'Build Muscle',
+      'Maintain Weight',
+      'Improve Fitness',
+    ];
+
+    if (!allowedGoals.includes(fitnessGoal)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fitness goal.',
+      });
+    }
+
+    // Validate weights
+    if (
+      !Number.isFinite(Number(currentWeight)) ||
+      !Number.isFinite(Number(targetWeight)) ||
+      Number(currentWeight) <= 0 ||
+      Number(targetWeight) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter valid weight values.',
+      });
+    }
+
+    // Validate weekly workout goal
+    const weeklyGoal = Number(weeklyWorkoutGoal);
+
+    if (
+      !Number.isInteger(weeklyGoal) ||
+      weeklyGoal < 1 ||
+      weeklyGoal > 7
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Weekly workout goal must be between 1 and 7.',
+      });
+    }
+
+    // Create or update goals
+    const updatedGoals = await UserGoal.findOneAndUpdate(
+      { userId },
+      {
+        $set: {
+          fitnessGoal,
+          currentWeight: Number(currentWeight),
+          targetWeight: Number(targetWeight),
+          weeklyWorkoutGoal: weeklyGoal,
+        },
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your goals have been updated successfully.',
+      data: updatedGoals,
+    });
+
+  } catch (error) {
+    console.error('Update user goals error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update user goals.',
+      error: error.message,
+    });
+  }
+};
+
+export const GetUserGoals = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const goals = await UserGoal.findOne({ userId });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Goals fetched successfully.',
+      data: goals,
+    });
+  } catch (error) {
+    console.error('Get user goals error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to fetch user goals.',
+    });
+  }
+};
