@@ -108,7 +108,7 @@ export const getProfileData = async (req, res) => {
 export const updateProfileData = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, goal, calories, protein } = req.body;
+    const { steps } = req.body;
   }
   catch (error) {
     console.error('Update profile data error:', error);

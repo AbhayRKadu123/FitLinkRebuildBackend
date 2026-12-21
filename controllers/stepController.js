@@ -188,7 +188,72 @@ export const getTodaySteps = async (req, res) => {
     }
 };
 
+// import User from '../models/User.js';
+// import StepActivity from '../models/StepActivity.js';
 
+export const updateStepGoal = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { goal } = req.body;
+
+    const newGoal = Number(goal);
+
+    if (!Number.isInteger(newGoal) || newGoal < 1000 || newGoal > 100000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Step goal must be between 1000 and 100000',
+      });
+    }
+
+    // Update user step goal
+    const user = await User.findByIdAndUpdate(
+      userId,
+      { $set: { stepgoal: newGoal } },
+      { new: true }
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // Get today's date
+    const today = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Kolkata',
+    });
+
+    // Update today's step activity
+    const stepData = await StepActivity.findOneAndUpdate(
+      { userId, date: today },
+      { $set: { goal: newGoal } },
+      {
+        new: true,
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Daily step goal updated successfully',
+      data: {
+        goal: user.stepgoal,
+        stepActivity: stepData,
+      },
+    });
+
+  } catch (error) {
+    console.error('Update step goal error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update step goal',
+      error: error.message,
+    });
+  }
+};
 
 // // GET /steps/today?date=YYYY-MM-DD
 // export const getTodaySteps = async (req, res) => {
