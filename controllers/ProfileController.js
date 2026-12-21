@@ -269,3 +269,101 @@ export const GetUserGoals = async (req, res) => {
     });
   }
 };
+
+export const getWorkoutStatistics = async (req, res) => {
+  try {
+    console.log('Workout Statistics:', req.user.id);
+    const userId = new mongoose.Types.ObjectId(req.user.id);
+    // const userId = req.user.id;
+    const result = await WorkoutSession.aggregate([
+      {
+        $match: {
+          userId,
+          status: 'completed',
+        },
+      },
+      {
+        $facet: {
+          // Total completed workout sessions
+          workoutStats: [
+            {
+              $count: 'totalWorkouts',
+            },
+          ],
+
+          // Total weight lifted, reps and completed sets
+          exerciseStats: [
+            {
+              $unwind: '$exercises',
+            },
+            {
+              $unwind: '$exercises.sets',
+            },
+            {
+              $match: {
+                'exercises.sets.isCompleted': true,
+              },
+            },
+            {
+              $group: {
+                _id: null,
+
+                totalReps: {
+                  $sum: {
+                    $ifNull: ['$exercises.sets.reps', 0],
+                  },
+                },
+
+                totalWeightLifted: {
+                  $sum: {
+                    $multiply: [
+                      {
+                        $ifNull: ['$exercises.sets.weight', 0],
+                      },
+                      {
+                        $ifNull: ['$exercises.sets.reps', 0],
+                      },
+                    ],
+                  },
+                },
+
+                totalSets: {
+                  $sum: 1,
+                },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    const workoutStats = result[0]?.workoutStats[0] || {};
+    const exerciseStats = result[0]?.exerciseStats[0] || {};
+    console.log('Workout Statistics:', {
+      totalWorkouts: workoutStats.totalWorkouts || 0,
+      totalWeightLifted: exerciseStats.totalWeightLifted || 0,
+      totalReps: exerciseStats.totalReps || 0,
+      totalSets: exerciseStats.totalSets || 0,
+    });
+    return res.status(200).json({
+      success: true,
+      message: 'Workout statistics fetched successfully',
+
+      data: {
+        totalWorkouts: workoutStats.totalWorkouts || 0,
+        totalWeightLifted: exerciseStats.totalWeightLifted || 0,
+        totalReps: exerciseStats.totalReps || 0,
+        totalSets: exerciseStats.totalSets || 0,
+      },
+    });
+
+  } catch (error) {
+    console.error('Workout statistics error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch workout statistics',
+      error: error.message,
+    });
+  }
+};
