@@ -1,0 +1,21 @@
+
+> Task :react-native-webview:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\Asus\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: 5F:1E:34:3A:3F:72:BF:76:60:10:03:DB:DE:16:D4:48
+SHA1: 95:65:73:03:57:66:3C:EC:F4:73:CA:6F:D6:3A:F5:DF:40:68:2F:9A
+SHA-256: 8B:10:8B:76:17:9D:57:A4:D0:74:54:7B:48:46:48:44:12:57:43:CD:6C:B4:F2:7A:7D:E7:D9:F0:A9:EB:05:05
+Valid until: Sunday, 1 October 2056
+----------
+
+[Incubating] Problems report is available at: file:///D:/FitLink/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 4s

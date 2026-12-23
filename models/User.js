@@ -1,6 +1,62 @@
 
 import mongoose from 'mongoose';
 
+const nutritionProfileSchema = new mongoose.Schema(
+    {
+        calories: {
+            type: Number,
+            default: 2200,
+            min: 500,
+            max: 10000
+        },
+        protein: {
+            type: Number,
+            default: 150,
+            min: 0,
+            max: 1000
+        },
+        carbs: {
+            type: Number,
+            default: 250,
+            min: 0,
+            max: 1500
+        },
+        fats: {
+            type: Number,
+            default: 65,
+            min: 0,
+            max: 500
+        },
+        weight: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 500
+        },
+        goal: {
+            type: String,
+            enum: [
+                'Build Muscle',
+                'Lose Fat',
+                'Maintain Weight',
+                'General Fitness'
+            ],
+            default: 'Build Muscle'
+        },
+        dietType: {
+            type: String,
+            enum: [
+                'Vegetarian',
+                'Non-Vegetarian',
+                'Eggetarian',
+                'Vegan'
+            ],
+            default: 'Vegetarian'
+        }
+    },
+    { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
     {
         name: {
@@ -10,14 +66,21 @@ const userSchema = new mongoose.Schema(
             minlength: 2,
             maxlength: 50
         },
+
         notificationToken: {
             type: String,
             default: ''
         },
+
         stepgoal: {
             type: Number,
             default: 10000,
             min: 0
+        },
+
+        nutritionProfile: {
+            type: nutritionProfileSchema,
+            default: () => ({})
         },
 
         email: {
@@ -34,9 +97,21 @@ const userSchema = new mongoose.Schema(
 
         password: {
             type: String,
-            required: [true, 'Password is required'],
             minlength: 6,
             select: false
+        },
+
+        googleId: {
+            type: String,
+            default: null,
+            unique: true,
+            sparse: true
+        },
+
+        authProvider: {
+            type: String,
+            enum: ['local', 'google', 'both'],
+            default: 'local'
         },
 
         profileImage: {

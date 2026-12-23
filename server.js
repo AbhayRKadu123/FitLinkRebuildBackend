@@ -10,7 +10,10 @@ import  homepagerouter from './routes/HomePageRoutes.js'
 import stepRoutes from './routes/stepRoutes.js';
 import fcmrouter from './routes/NotificationRoute.js';
 import './config/firebase.js';
+// import nutritionRoutes from './routes/nutritionRoutes.js';
+import nutritionrouter from './routes/nutritionRoutes.js';
 import { startNotificationJob } from './jobs/notificationJob.js';
+// import "./config/googleAuth.js";
 dotenv.config();
 
 const app = express();
@@ -29,7 +32,7 @@ app.use('/api/notifications', fcmrouter);
 app.use('/api/userinfo', userRoutes);
 
 app.use('/api/routines', routineRoutes);
-
+app.use('/api/nutrition', nutritionrouter);
 app.use('/api/auth', authRoutes);
 // Server configuration
 app.use('/api/steps', stepRoutes);
