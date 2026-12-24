@@ -376,6 +376,65 @@ export const addFoodToDailyLog = async (req, res) => {
         });
     }
 };
+export const getUserNutritionData = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const today = getTodayDate();
+
+        // Daily calorie goal (temporary fixed value)
+        const calorieGoal = 2200;
+
+        // Get today's nutrition document
+        const dailyLog = await DailyNutrition.findOne({
+            userId,
+            date: today,
+        });
+
+        // Get consumed calories
+        const caloriesConsumed =
+            dailyLog?.dailyTotals?.calories || 0;
+
+        // Calculate remaining calories
+        const caloriesLeft = Math.max(
+            calorieGoal - caloriesConsumed,
+            0
+        );
+
+        // Calculate calories exceeded
+        const caloriesOver = Math.max(
+            caloriesConsumed - calorieGoal,
+            0
+        );
+
+        // Calculate progress percentage
+        const progress = Math.min(
+            (caloriesConsumed / calorieGoal) * 100,
+            100
+        );
+
+        return res.status(200).json({
+            success: true,
+            nutrition: {
+                date: today,
+                calorieGoal,
+                caloriesConsumed,
+                caloriesLeft,
+                caloriesOver,
+                progress: Number(progress.toFixed(1)),
+                goalCompleted: caloriesConsumed >= calorieGoal,
+            },
+        });
+
+    } catch (error) {
+        console.error('Fetch User Nutrition Error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch nutrition data.',
+            error: error.message,
+        });
+    }
+};
 
 // GET TODAY'S NUTRITION
 export const getTodayNutrition = async (req, res) => {
