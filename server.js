@@ -10,6 +10,7 @@ import  homepagerouter from './routes/HomePageRoutes.js'
 import stepRoutes from './routes/stepRoutes.js';
 import fcmrouter from './routes/NotificationRoute.js';
 import './config/firebase.js';
+import { seedFoodItems } from './utils/foodItems.js';
 // import nutritionRoutes from './routes/nutritionRoutes.js';
 import nutritionrouter from './routes/nutritionRoutes.js';
 import { startNotificationJob } from './jobs/notificationJob.js';
@@ -42,6 +43,7 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
     try {
         await connectDB();
+        // seedFoodItems()
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);

@@ -3,15 +3,32 @@ import express from 'express';
 
 import {
     getNutritionProfile,
-    updateNutritionProfile
+    updateNutritionProfile,
+    searchFoodItems,
+     addFoodToDailyLog,
+    getTodayNutrition,
+    deleteFoodFromDailyLog,
 } from '../controllers/nutritionController.js';
 
 import authMiddleware from '../middleware/authMiddleware.js';
 
 const nutritionrouter = express.Router();
 
-nutritionrouter.get('/profile', authMiddleware, getNutritionProfile);
 
+
+// const router = express.Router();
+
+// Add food to today's nutrition log
+nutritionrouter.post('/foods/log', authMiddleware, addFoodToDailyLog);
+
+// Get today's nutrition log
+nutritionrouter.get('/foods/log/today', authMiddleware, getTodayNutrition);
+
+// Delete food from today's nutrition log
+nutritionrouter.delete('/foods/log/:foodLogId', authMiddleware, deleteFoodFromDailyLog);
+
+nutritionrouter.get('/profile', authMiddleware, getNutritionProfile);
+nutritionrouter.get('/foods',authMiddleware, searchFoodItems);
 nutritionrouter.put('/profile', authMiddleware, updateNutritionProfile);
 
 export default nutritionrouter;
