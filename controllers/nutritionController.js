@@ -533,3 +533,209 @@ export const deleteFoodFromDailyLog = async (req, res) => {
         });
     }
 };
+
+// Get today's date in Indian timezone
+const GetTodayDate = () => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date());
+
+    const dateParts = {};
+
+    parts.forEach(({ type, value }) => {
+        dateParts[type] = value;
+    });
+
+    return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+};
+
+// Add or subtract days without timezone issues
+const getDateOffset = (dateString, offset) => {
+    const [year, month, day] = dateString.split('-').map(Number);
+
+    const date = new Date(Date.UTC(year, month - 1, day + offset));
+
+    return date.toISOString().split('T')[0];
+};
+
+// Weekly Nutrition Overview
+export const getWeeklyNutritionOverview = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        // 1. Get user's nutrition goals
+        const user = await User.findById(userId)
+            .select('nutritionProfile');
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found.',
+            });
+        }
+
+        const goals = {
+            calories: user.nutritionProfile?.calories || 2200,
+            protein: user.nutritionProfile?.protein || 150,
+            carbs: user.nutritionProfile?.carbs || 250,
+            fats: user.nutritionProfile?.fats || 65,
+        };
+
+        // 2. Calculate last 7 days (including today)
+        const today = GetTodayDate();
+        const startDate = getDateOffset(today, -6);
+
+        // 3. Fetch daily nutrition documents
+        const dailyRecords = await DailyNutrition.find({
+            userId,
+            date: {
+                $gte: startDate,
+                $lte: today,
+            },
+        }).lean();
+
+        // 4. Create lookup by date
+        const recordsByDate = {};
+
+        dailyRecords.forEach(record => {
+            recordsByDate[record.date] = record;
+        });
+
+        // 5. Generate all 7 days, including days with no logs
+        const weeklyData = [];
+
+        for (let i = 0; i < 7; i++) {
+            const date = getDateOffset(startDate, i);
+            const record = recordsByDate[date];
+
+            const totals = record?.dailyTotals || {};
+
+            const calories = Number(totals.calories || 0);
+            const protein = Number(totals.protein || 0);
+            const carbs = Number(totals.carbs || 0);
+            const fats = Number(totals.fats || 0);
+
+            const difference = calories - goals.calories;
+
+            let status = 'no-data';
+
+            if (record) {
+                if (difference > 0) {
+                    status = 'above-goal';
+                } else if (difference < 0) {
+                    status = 'below-goal';
+                } else {
+                    status = 'on-target';
+                }
+            }
+
+            const dateObject = new Date(`${date}T12:00:00Z`);
+
+            const dayName = dateObject.toLocaleDateString('en-US', {
+                weekday: 'short',
+                timeZone: 'UTC',
+            });
+
+            weeklyData.push({
+                date,
+                day: dayName,
+                hasLog: Boolean(record),
+
+                calories,
+                protein,
+                carbs,
+                fats,
+
+                calorieGoal: goals.calories,
+                difference,
+
+                status,
+            });
+        }
+
+        // 6. Only count days on which food was logged
+        const loggedDays = weeklyData.filter(day => day.hasLog);
+
+        const totalCalories = loggedDays.reduce(
+            (sum, day) => sum + day.calories, 0
+        );
+
+        const totalProtein = loggedDays.reduce(
+            (sum, day) => sum + day.protein, 0
+        );
+
+        const totalCarbs = loggedDays.reduce(
+            (sum, day) => sum + day.carbs, 0
+        );
+
+        const totalFats = loggedDays.reduce(
+            (sum, day) => sum + day.fats, 0
+        );
+
+        const average = (total) => {
+            return loggedDays.length
+                ? Number((total / loggedDays.length).toFixed(1))
+                : 0;
+        };
+
+        // 7. Goal performance
+        const aboveDays = loggedDays.filter(
+            day => day.status === 'above-goal'
+        );
+
+        const belowDays = loggedDays.filter(
+            day => day.status === 'below-goal'
+        );
+
+        const onTargetDays = loggedDays.filter(
+            day => day.status === 'on-target'
+        );
+
+        const totalAboveGoal = aboveDays.reduce(
+            (sum, day) => sum + day.difference, 0
+        );
+
+        const totalBelowGoal = belowDays.reduce(
+            (sum, day) => sum + Math.abs(day.difference), 0
+        );
+
+        // 8. Send response
+        return res.status(200).json({
+            success: true,
+            message: 'Weekly nutrition overview fetched successfully.',
+
+            goals,
+
+            summary: {
+                daysInPeriod: 7,
+                daysLogged: loggedDays.length,
+
+                averageCalories: average(totalCalories),
+                averageProtein: average(totalProtein),
+                averageCarbs: average(totalCarbs),
+                averageFats: average(totalFats),
+
+                aboveGoalDays: aboveDays.length,
+                belowGoalDays: belowDays.length,
+                onTargetDays: onTargetDays.length,
+
+                totalAboveGoal,
+                totalBelowGoal,
+            },
+
+            weeklyData,
+        });
+
+    } catch (error) {
+        console.error('Weekly Nutrition Overview Error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch weekly nutrition overview.',
+            error: error.message,
+        });
+    }
+};

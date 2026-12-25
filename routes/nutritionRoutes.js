@@ -8,6 +8,7 @@ import {
      addFoodToDailyLog,
     getTodayNutrition,
     getUserNutritionData,
+    getWeeklyNutritionOverview,
     deleteFoodFromDailyLog,
 } from '../controllers/nutritionController.js';
 
@@ -22,7 +23,11 @@ const nutritionrouter = express.Router();
 // Add food to today's nutrition log
 nutritionrouter.post('/foods/log', authMiddleware, addFoodToDailyLog);
 // nutritionrouter.get('/getUserNutritionData', authMiddleware, getUserNutritionData);
-
+nutritionrouter.get(
+    '/analytics/weekly',
+    authMiddleware,
+    getWeeklyNutritionOverview
+);
 // Get today's nutrition log
 nutritionrouter.get('/foods/log/today', authMiddleware, getTodayNutrition);
 
