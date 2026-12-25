@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 // import FoodItem from '../models/FoodItem.js';
 import DailyNutrition from '../models/DailyNutrition.js';
 import { sendTestNotification } from "../services/notificationService.js"
+import createNotification from "../utils/createNotification.js"
 // GET NUTRITION PROFILE
 export const getNutritionProfile = async (req, res) => {
     try {
@@ -344,6 +345,12 @@ export const addFoodToDailyLog = async (req, res) => {
                         fcmToken: userDetails.notificationToken,
                         title: '🔥 Daily Calorie Goal Achieved!',
                         body: `Amazing work! You've reached your daily calorie goal of ${goalcal} kcal. Keep up the great work!`,
+                    });
+                    await createNotification({
+                        userId: req.user.id,
+                        title: 'Workout Completed!',
+                        message: 'Great job! You completed your Push Day workout.',
+                        type: 'workout',
                     });
 
                     dailyLog.isNotified = true;

@@ -1,6 +1,7 @@
 
 import User from '../models/User.js';
-
+import mongoose from 'mongoose';
+import Notification from '../models/Notification.js';
 export const registerFCMToken = async (req, res) => {
   try {
     const { fcmToken } = req.body;
@@ -44,4 +45,160 @@ export const registerFCMToken = async (req, res) => {
       message: 'Failed to register FCM token',
     });
   }
+};
+
+
+
+// GET: Fetch all notifications for the logged-in user
+export const getNotifications = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const notifications = await Notification.find({ userId })
+            .sort({ createdAt: -1 })
+            .limit(100)
+            .lean();
+
+        const unreadCount = await Notification.countDocuments({
+            userId,
+            isRead: false,
+        });
+
+        return res.status(200).json({
+            success: true,
+            notifications,
+            unreadCount,
+        });
+
+    } catch (error) {
+        console.error('Get notifications error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch notifications',
+        });
+    }
+};
+
+
+// PATCH: Mark a single notification as read
+export const markNotificationAsRead = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid notification ID',
+            });
+        }
+
+        const notification = await Notification.findOneAndUpdate(
+            {
+                _id: id,
+                userId,
+            },
+            {
+                $set: { isRead: true },
+            },
+            {
+                new: true,
+            }
+        );
+
+        if (!notification) {
+            return res.status(404).json({
+                success: false,
+                message: 'Notification not found',
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Notification marked as read',
+            notification,
+        });
+
+    } catch (error) {
+        console.error('Mark notification as read error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to update notification',
+        });
+    }
+};
+
+
+// PATCH: Mark all notifications as read
+export const markAllNotificationsAsRead = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const result = await Notification.updateMany(
+            {
+                userId,
+                isRead: false,
+            },
+            {
+                $set: { isRead: true },
+            }
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'All notifications marked as read',
+            modifiedCount: result.modifiedCount,
+        });
+
+    } catch (error) {
+        console.error('Mark all notifications as read error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to update notifications',
+        });
+    }
+};
+
+
+// DELETE: Delete a single notification
+export const deleteNotification = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid notification ID',
+            });
+        }
+
+        const notification = await Notification.findOneAndDelete({
+            _id: id,
+            userId,
+        });
+
+        if (!notification) {
+            return res.status(404).json({
+                success: false,
+                message: 'Notification not found',
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Notification deleted successfully',
+        });
+
+    } catch (error) {
+        console.error('Delete notification error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to delete notification',
+        });
+    }
 };

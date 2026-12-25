@@ -2,10 +2,32 @@
 import express from 'express';
 
 import {
-  registerFCMToken,
+  registerFCMToken, getNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification,
 } from '../controllers/NotificationController.js';
 import authMiddleware from '../middleware/authMiddleware.js';
 const fcmrouter = express.Router();
+
+
+
+
+
+
+
+// Get all notifications
+fcmrouter.get('/', authMiddleware, getNotifications);
+
+// Mark all notifications as read
+fcmrouter.patch('/read-all', authMiddleware, markAllNotificationsAsRead);
+
+// Mark a single notification as read
+fcmrouter.patch('/:id/read', authMiddleware, markNotificationAsRead);
+
+// Delete a notification
+fcmrouter.delete('/:id', authMiddleware, deleteNotification);
+
 
 // Register or update FCM token
 fcmrouter.post('/register-token', authMiddleware, registerFCMToken);
