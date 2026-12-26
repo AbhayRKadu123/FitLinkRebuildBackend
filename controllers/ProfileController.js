@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+// import User from '../models/User.js';
 import User from '../models/User.js';
+import cloudinary from '../config/cloudinary.js';
 import WorkoutSession from '../models/WorkoutSession.js';
 import GetUserDetails from '../utils/GetUserDetails.js';
 // import User from '../models/User.js';
@@ -364,6 +367,279 @@ export const getWorkoutStatistics = async (req, res) => {
       success: false,
       message: 'Failed to fetch workout statistics',
       error: error.message,
+    });
+  }
+};
+
+
+
+export const uploadProfileImage = async (req, res) => {
+    try {
+      console.log("uploadprofileimg err")
+        const userId = req.user.id;
+
+        if (!req.file) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select an image',
+            });
+        }
+
+        // Upload image to Cloudinary
+        const uploadResult = await new Promise((resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+                {
+                    folder: 'fitlink/profile-images',
+                    resource_type: 'image',
+                    transformation: [
+                        { width: 500, height: 500, crop: 'limit' },
+                    ],
+                },
+                (error, result) => {
+                    if (error) reject(error);
+                    else resolve(result);
+                }
+            );
+
+            stream.end(req.file.buffer);
+        });
+
+        // Get user's previous profile image
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found',
+            });
+        }
+
+        // Save new Cloudinary URL
+        user.profileImage = uploadResult.secure_url;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Profile image uploaded successfully',
+            profileImage: user.profileImage,
+        });
+
+    } catch (error) {
+        console.error('Profile image upload error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to upload profile image',
+        });
+    }
+};
+
+
+export const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmNewPassword,
+    } = req.body;
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'All fields are required',
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 8 characters',
+      });
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New passwords do not match',
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different',
+      });
+    }
+
+   const user = await User.findById(userId).select('+password');
+    console.log("password",user)
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // Google-only accounts may not have a password yet.
+    if (!user.password) {
+      return res.status(400).json({
+        success: false,
+        message: 'This account does not have a password. Please use the set-password option.',
+      });
+    }
+
+    const isPasswordCorrect = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect',
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password changed successfully',
+    });
+
+  } catch (error) {
+    console.error('Change password error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to change password',
+    });
+  }
+};
+
+// GET WORKOUT REMINDER SETTINGS
+export const getWorkoutReminder = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select('workoutReminder');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      workoutReminder: user.workoutReminder,
+    });
+
+  } catch (error) {
+    console.error('Get workout reminder error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to fetch workout reminder settings',
+    });
+  }
+};
+
+
+// UPDATE WORKOUT REMINDER SETTINGS
+export const updateWorkoutReminder = async (req, res) => {
+  try {
+    const {
+      enabled,
+      days,
+      reminderTime,
+      timezone,
+      skipIfWorkoutCompleted,
+    } = req.body;
+
+    if (
+      typeof enabled !== 'boolean' ||
+      !Array.isArray(days) ||
+      typeof reminderTime !== 'string' ||
+      typeof timezone !== 'string' ||
+      typeof skipIfWorkoutCompleted !== 'boolean'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reminder settings',
+      });
+    }
+
+    const validDays = days.every(
+      day => Number.isInteger(day) && day >= 0 && day <= 6
+    );
+
+    if (!validDays || new Set(days).size !== days.length) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid workout days',
+      });
+    }
+
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(reminderTime)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid reminder time',
+      });
+    }
+
+    try {
+      Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid timezone',
+      });
+    }
+
+    if (enabled && days.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Select at least one workout day',
+      });
+    }
+
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    user.set('workoutReminder.enabled', enabled);
+    user.set('workoutReminder.days', days);
+    user.set('workoutReminder.reminderTime', reminderTime);
+    user.set('workoutReminder.timezone', timezone);
+    user.set(
+      'workoutReminder.skipIfWorkoutCompleted',
+      skipIfWorkoutCompleted
+    );
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Workout reminder settings saved successfully',
+      workoutReminder: user.workoutReminder,
+    });
+
+  } catch (error) {
+    console.error('Update workout reminder error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to update workout reminder settings',
     });
   }
 };

@@ -113,6 +113,38 @@ const userSchema = new mongoose.Schema(
             enum: ['local', 'google', 'both'],
             default: 'local'
         },
+        workoutReminder: {
+            enabled: {
+                type: Boolean,
+                default: false,
+            },
+
+            days: {
+                type: [Number],
+                default: [],
+                // 0 = Sunday, 1 = Monday ... 6 = Saturday
+            },
+
+            reminderTime: {
+                type: String,
+                default: '18:00',
+            },
+
+            timezone: {
+                type: String,
+                default: 'Asia/Kolkata',
+            },
+
+            skipIfWorkoutCompleted: {
+                type: Boolean,
+                default: true,
+            },
+
+            lastReminderDate: {
+                type: String,
+                default: null,
+            },
+        },
 
         profileImage: {
             type: String,

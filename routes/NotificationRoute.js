@@ -5,6 +5,7 @@ import {
   registerFCMToken, getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  getisanyunreadnotivication,
   deleteNotification,
 } from '../controllers/NotificationController.js';
 import authMiddleware from '../middleware/authMiddleware.js';
@@ -31,5 +32,6 @@ fcmrouter.delete('/:id', authMiddleware, deleteNotification);
 
 // Register or update FCM token
 fcmrouter.post('/register-token', authMiddleware, registerFCMToken);
+fcmrouter.get('/unread-status', authMiddleware, getisanyunreadnotivication);
 
 export default fcmrouter;

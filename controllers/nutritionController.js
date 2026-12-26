@@ -348,8 +348,8 @@ export const addFoodToDailyLog = async (req, res) => {
                     });
                     await createNotification({
                         userId: req.user.id,
-                        title: 'Workout Completed!',
-                        message: 'Great job! You completed your Push Day workout.',
+                        title: '🔥 Daily Calorie Goal Achieved!',
+                        message: `Amazing work! You've reached your daily calorie goal of ${goalcal} kcal. Keep up the great work!`,
                         type: 'workout',
                     });
 

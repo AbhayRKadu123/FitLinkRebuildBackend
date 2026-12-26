@@ -1,4 +1,5 @@
 import StepActivity from '../models/StepActivity.js';
+import createNotification from "../utils/createNotification.js"
 
 import { sendTestNotification } from '../services/notificationService.js';
 import User from '../models/User.js';
@@ -98,6 +99,13 @@ export const syncSteps = async (req, res) => {
                             title: 'Daily Step Goal Completed! 🎉',
                             body: `Amazing work! You completed your ${goal} step goal today. Keep moving!`,
                         });
+                          await createNotification({
+                                                userId: req.user.id,
+                                                title: 'Daily Step Goal Completed! 🎉',
+                                                message: `Amazing work! You completed your ${goal} step goal today. Keep moving!`,
+                                                type: 'workout',
+                                            });
+                        
 
                         console.log('Step goal notification sent!');
                     } else {

@@ -202,3 +202,27 @@ export const deleteNotification = async (req, res) => {
         });
     }
 };
+
+export const getisanyunreadnotivication = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const hasUnread = await Notification.exists({
+            userId,
+            isRead: false,
+        });
+
+        return res.status(200).json({
+            success: true,
+            hasUnread: !!hasUnread,
+        });
+
+    } catch (error) {
+        console.error('Check unread notification error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to check unread notifications',
+        });
+    }
+};
