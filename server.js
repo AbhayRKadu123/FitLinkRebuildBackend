@@ -10,6 +10,7 @@ import  homepagerouter from './routes/HomePageRoutes.js'
 import stepRoutes from './routes/stepRoutes.js';
 import fcmrouter from './routes/NotificationRoute.js';
 import './config/firebase.js';
+import { startWorkoutReminderCron } from './cron/workoutReminderCron.js';
 import { seedFoodItems } from './utils/foodItems.js';
 // import nutritionRoutes from './routes/nutritionRoutes.js';
 import nutritionrouter from './routes/nutritionRoutes.js';
@@ -44,6 +45,7 @@ const startServer = async () => {
     try {
         await connectDB();
         // seedFoodItems()
+        startWorkoutReminderCron();
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);

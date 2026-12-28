@@ -524,6 +524,7 @@ export const changePassword = async (req, res) => {
 // GET WORKOUT REMINDER SETTINGS
 export const getWorkoutReminder = async (req, res) => {
   try {
+    console.log("getupdateWorkoutReminder")
     const user = await User.findById(req.user.id)
       .select('workoutReminder');
 
@@ -551,95 +552,116 @@ export const getWorkoutReminder = async (req, res) => {
 
 
 // UPDATE WORKOUT REMINDER SETTINGS
+
 export const updateWorkoutReminder = async (req, res) => {
-  try {
-    const {
-      enabled,
-      days,
-      reminderTime,
-      timezone,
-      skipIfWorkoutCompleted,
-    } = req.body;
-
-    if (
-      typeof enabled !== 'boolean' ||
-      !Array.isArray(days) ||
-      typeof reminderTime !== 'string' ||
-      typeof timezone !== 'string' ||
-      typeof skipIfWorkoutCompleted !== 'boolean'
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid reminder settings',
-      });
-    }
-
-    const validDays = days.every(
-      day => Number.isInteger(day) && day >= 0 && day <= 6
-    );
-
-    if (!validDays || new Set(days).size !== days.length) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid workout days',
-      });
-    }
-
-    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(reminderTime)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid reminder time',
-      });
-    }
-
     try {
-      Intl.DateTimeFormat('en-US', { timeZone: timezone });
-    } catch {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid timezone',
-      });
+      console.log("err is here bro",req.body)
+        const {
+            enabled,
+            days,
+            reminderTime,
+            // missedReminderTime,
+            timezone,
+            skipIfWorkoutCompleted,
+        } = req.body;
+
+        // Basic validation
+        if (
+            typeof enabled !== 'boolean' ||
+            !Array.isArray(days) ||
+            typeof reminderTime !== 'string' ||
+            // typeof missedReminderTime !== 'string' ||
+            typeof timezone !== 'string' ||
+            typeof skipIfWorkoutCompleted !== 'boolean'
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid reminder settings',
+            });
+        }
+
+        // Validate selected days
+        const validDays = days.every(
+            day => Number.isInteger(day) && day >= 0 && day <= 6
+        );
+
+        if (!validDays || new Set(days).size !== days.length) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid workout days',
+            });
+        }
+
+        // Validate both reminder times
+        const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+        if (!timeRegex.test(reminderTime)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid workout reminder time',
+            });
+        }
+
+        // if (!timeRegex.test(missedReminderTime)) {
+        //     return res.status(400).json({
+        //         success: false,
+        //         message: 'Invalid missed workout reminder time',
+        //     });
+        // }
+
+        // Validate timezone
+        try {
+            Intl.DateTimeFormat('en-US', { timeZone: timezone });
+        } catch {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid timezone',
+            });
+        }
+
+        // At least one day is required when reminders are enabled
+        if (enabled && days.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Select at least one workout day',
+            });
+        }
+
+        // Find user
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found',
+            });
+        }
+
+        // Update reminder settings
+        user.set('workoutReminder.enabled', enabled);
+        user.set('workoutReminder.days', days);
+        user.set('workoutReminder.reminderTime', reminderTime);
+        // user.set('workoutReminder.missedReminderTime', missedReminderTime);
+        user.set('workoutReminder.timezone', timezone);
+        user.set(
+            'workoutReminder.skipIfWorkoutCompleted',
+            skipIfWorkoutCompleted
+        );
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Workout reminder settings saved successfully',
+            workoutReminder: user.workoutReminder,
+        });
+
+    } catch (error) {
+        console.error('Update workout reminder error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to update workout reminder settings',
+        });
     }
-
-    if (enabled && days.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Select at least one workout day',
-      });
-    }
-
-    const user = await User.findById(req.user.id);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found',
-      });
-    }
-
-    user.set('workoutReminder.enabled', enabled);
-    user.set('workoutReminder.days', days);
-    user.set('workoutReminder.reminderTime', reminderTime);
-    user.set('workoutReminder.timezone', timezone);
-    user.set(
-      'workoutReminder.skipIfWorkoutCompleted',
-      skipIfWorkoutCompleted
-    );
-
-    await user.save();
-
-    return res.status(200).json({
-      success: true,
-      message: 'Workout reminder settings saved successfully',
-      workoutReminder: user.workoutReminder,
-    });
-
-  } catch (error) {
-    console.error('Update workout reminder error:', error);
-
-    return res.status(500).json({
-      success: false,
-      message: 'Unable to update workout reminder settings',
-    });
-  }
 };

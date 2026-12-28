@@ -113,38 +113,52 @@ const userSchema = new mongoose.Schema(
             enum: ['local', 'google', 'both'],
             default: 'local'
         },
-        workoutReminder: {
-            enabled: {
-                type: Boolean,
-                default: false,
-            },
+       workoutReminder: {
+    enabled: {
+        type: Boolean,
+        default: false,
+    },
 
-            days: {
-                type: [Number],
-                default: [],
-                // 0 = Sunday, 1 = Monday ... 6 = Saturday
-            },
+    days: {
+        type: [Number],
+        default: [],
+        // 0 = Sunday, 1 = Monday ... 6 = Saturday
+    },
 
-            reminderTime: {
-                type: String,
-                default: '18:00',
-            },
+    // Main workout reminder
+    reminderTime: {
+        type: String,
+        default: '18:00',
+    },
 
-            timezone: {
-                type: String,
-                default: 'Asia/Kolkata',
-            },
+    // Reminder if the workout has not been completed
+    missedReminderTime: {
+        type: String,
+        default: '21:00',
+    },
 
-            skipIfWorkoutCompleted: {
-                type: Boolean,
-                default: true,
-            },
+    timezone: {
+        type: String,
+        default: 'Asia/Kolkata',
+    },
 
-            lastReminderDate: {
-                type: String,
-                default: null,
-            },
-        },
+    skipIfWorkoutCompleted: {
+        type: Boolean,
+        default: true,
+    },
+
+    // Prevent duplicate scheduled reminders on the same day
+    lastReminderDate: {
+        type: String,
+        default: null,
+    },
+
+    // Prevent duplicate missed-workout reminders on the same day
+    lastMissedReminderDate: {
+        type: String,
+        default: null,
+    },
+},
 
         profileImage: {
             type: String,
