@@ -2,6 +2,8 @@
 import cron from 'node-cron';
 import User from '../models/User.js';
 import WorkoutSession from '../models/WorkoutSession.js';
+import { sendTestNotification } from '../services/notificationService.js';
+import createNotification from '../utils/createNotification.js';
 const convertTo24Hour = (time) => {
     if (!time || typeof time !== 'string') {
         throw new Error(`Invalid reminder time: ${time}`);
@@ -129,6 +131,25 @@ const sendWorkoutNotification = async (user, type) => {
     console.log('User:', user.name || user.email);
     console.log('Notification Type:', type);
     console.log('Time:', new Date().toISOString());
+    if (user?.notificationToken) {
+        await sendTestNotification({
+            fcmToken: user.notificationToken,
+            title: '💪 Time to Complete Your Workout!',
+            body: `Your scheduled workout is waiting! Stay consistent, push your limits, and complete today's workout. You've got this!`,
+        });
+
+        await createNotification({
+            userId: user._id,
+            title: '💪 Workout Reminder',
+            message: `It's time for your scheduled workout! Stay consistent and complete today's workout. Every rep brings you closer to your goal!`,
+            type: 'workout',
+        });
+        // dailyLog.isNotified = true;
+        // await dailyLog.save();
+
+        // console.log('Calorie goal notification sent!');
+    }
+
     console.log('====================================');
 
     // Later, call your actual FCM notification function here.
@@ -188,9 +209,9 @@ export const startWorkoutReminderCron = () => {
 
                     const reminderTime24 = convertTo24Hour(reminder.reminderTime);
 
-if (local.time !== reminderTime24) {
-    continue;
-}
+                    if (local.time !== reminderTime24) {
+                        continue;
+                    }
 
                     if (reminder.lastReminderDate === local.date) {
                         console.log(
