@@ -166,96 +166,76 @@ export const startWorkoutReminderCron = () => {
                 'workoutReminder.enabled': true,
                 'workoutReminder.days.0': { $exists: true },
             });
-
             for (const user of users) {
-                try {
-                    const reminder = user.workoutReminder;
-                    const timezone = reminder.timezone || 'Asia/Kolkata';
+    try {
+        const reminder = user.workoutReminder;
+        const timezone = reminder.timezone || 'Asia/Kolkata';
 
-                    const local = getUserLocalDateTime(timezone);
-                    // const local = getUserLocalDateTime(timezone);
-                    console.log('\n========== WORKOUT DEBUG ==========');
-                    console.log('User:', user._id);
-                    console.log('Enabled:', reminder.enabled);
-                    console.log('Selected days:', reminder.days);
-                    console.log('Today weekday:', local.day);
-                    console.log('Today date:', local.date);
-                    console.log('Current local time:', local.time);
-                    console.log('Saved reminder time:', reminder.reminderTime);
-                    console.log('Last reminder date:', reminder.lastReminderDate);
-                    console.log('Skip completed:', reminder.skipIfWorkoutCompleted);
-                    if (!reminder.days.includes(local.day)) {
-                        console.log('❌ FAILED: Selected day does not match');
-                        continue;
-                    }
+        const local = getUserLocalDateTime(timezone);
 
-                    // if (local.time !== reminder.reminderTime) {
-                    //     console.log('❌ FAILED: Reminder time does not match');
-                    //     continue;
-                    // }
+        console.log('\n========== WORKOUT DEBUG ==========');
+        console.log('User:', user._id);
+        console.log('Today:', local.date);
+        console.log('Current local time:', local.time);
+        console.log('Saved reminder time:', reminder.reminderTime);
 
-                    if (reminder.lastReminderDate === local.date) {
-                        console.log('❌ FAILED: Already sent today');
-                        continue;
-                    }
+        // 1. Check selected weekday
+        if (!reminder.days.includes(local.day)) {
+            continue;
+        }
 
-                    console.log('✅ ALL CONDITIONS PASSED');
-                    console.log('🔥 TRIGGERING WORKOUT NOTIFICATION');
+        // 2. Convert saved time to 24-hour format
+        const reminderTime24 = convertTo24Hour(reminder.reminderTime);
 
-                    await sendWorkoutNotification(user, 'workout_reminder');
-                    if (!reminder.days.includes(local.day)) {
-                        continue;
-                    }
+        // 3. Check reminder time
+        if (local.time !== reminderTime24) {
+            continue;
+        }
 
-                    const reminderTime24 = convertTo24Hour(reminder.reminderTime);
+        // 4. Prevent duplicate notifications
+        if (reminder.lastReminderDate === local.date) {
+            console.log('[Workout Cron] Already sent today:', user._id);
+            continue;
+        }
 
-                    if (local.time !== reminderTime24) {
-                        continue;
-                    }
+        // 5. Check if workout is already completed
+        if (reminder.skipIfWorkoutCompleted) {
+            const completed = await hasCompletedWorkout(
+                user._id,
+                local.date,
+                timezone
+            );
 
-                    if (reminder.lastReminderDate === local.date) {
-                        console.log(
-                            `[Workout Cron] Already sent today to ${user._id}`
-                        );
-                        continue;
-                    }
+            if (completed) {
+                console.log('[Workout Cron] Workout already completed:', user._id);
 
-                    // Check if workout is already completed
-                    if (reminder.skipIfWorkoutCompleted) {
-                        const completed = await hasCompletedWorkout(
-                            user._id,
-                            local.date,
-                            timezone
-                        );
+                reminder.lastReminderDate = local.date;
+                await user.save();
 
-                        if (completed) {
-                            console.log(
-                                `[Workout Cron] Workout already completed. Skipping user ${user._id}`
-                            );
-
-                            reminder.lastReminderDate = local.date;
-                            await user.save();
-                            continue;
-                        }
-                    }
-
-                    // Trigger notification
-                    await sendWorkoutNotification(
-                        user,
-                        'workout_reminder'
-                    );
-
-                    // Save date to prevent duplicate notifications
-                    reminder.lastReminderDate = local.date;
-                    await user.save();
-
-                } catch (userError) {
-                    console.error(
-                        `[Workout Cron] Error for user ${user._id}:`,
-                        userError
-                    );
-                }
+                continue;
             }
+        }
+
+        // 6. Send notification
+        console.log('🔥 ALL CONDITIONS PASSED - SENDING NOTIFICATION');
+
+        await sendWorkoutNotification(user, 'workout_reminder');
+
+        // 7. Save notification date
+        reminder.lastReminderDate = local.date;
+        await user.save();
+
+        console.log('[Workout Cron] Last reminder date updated:', local.date);
+
+    } catch (userError) {
+        console.error(
+            `[Workout Cron] Error for user ${user._id}:`,
+            userError
+        );
+    }
+}
+
+          
 
         } catch (error) {
             console.error('[Workout Cron] Main error:', error);
