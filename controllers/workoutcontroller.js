@@ -5,6 +5,9 @@ import Routine from '../models/routineExerciseSchema.js';
 import Exercise from '../models/Exercises.js';
 import GetUserDetails from '../utils/GetUserDetails.js';
 import WorkoutSession from '../models/WorkoutSession.js';
+import User from '../models/User.js';
+import { sendTestNotification } from '../services/notificationService.js';
+import createNotification from '../utils/createNotification.js';
 
 // import mongoose from 'mongoose';
 
@@ -454,6 +457,18 @@ export const logWorkout = async (req, res) => {
     console.log('Saving workout session...', req.body);
 
     const userId = req.user.id;
+    const pendingSession = await WorkoutSession.findOne({
+      userId,
+      status: "in-progress"
+    });
+
+    if (pendingSession) {
+      return res.status(409).json({
+        success: false,
+        message: 'Another workout is already in progress. Please finish or cancel your current workout before starting a new one.',
+        data: pendingSession,
+      });
+    }
 
     let {
       routineId,
@@ -649,13 +664,13 @@ export const logWorkout = async (req, res) => {
       routineName: routineName.trim(),
       date: date ? new Date(date) : new Date(),
       startTime: parsedStartTime,
-      endTime: parsedEndTime,
+      // endTime: parsedEndTime,
       // durationMinutes: calculatedDuration,
       durationMinutes,
       exercises: formattedExercises,
       notes: notes || '',
       totalSets,
-      status: status || 'completed',
+      status: "in-progress",
     });
 
     return res.status(201).json({
@@ -1114,6 +1129,22 @@ export const createRoutine = async (req, res) => {
       frequency,
       exercises: routineExercises,
     });
+    const userDetails = await User.findById(userId)
+      .select('notificationToken');
+    if (userDetails?.notificationToken) {
+      // await sendTestNotification({
+      //   fcmToken: userDetails.notificationToken,
+      //   title: `🎉 ${title} Routine Created Successfully!`,
+      //   body: 'Your workout routine has been created successfully. Get ready to crush your fitness goals!',
+      // });
+
+      await createNotification({
+        userId: req.user.id,
+        title: `🎉 ${title} Routine Created Successfully!`,
+        message: 'Your workout routine has been created successfully. Get ready to crush your fitness goals!',
+        type: 'workout',
+      });
+    }
 
     return res.status(201).json({
       success: true,
@@ -1404,6 +1435,8 @@ export const getTodayWorkoutSession = async (req, res) => {
 export const createWorkoutSession = async (req, res) => {
   try {
     const userId = req.user.id;
+    console.log(" createWorkoutSession ", createWorkoutSession)
+
 
     const {
       routineId,
@@ -1412,7 +1445,7 @@ export const createWorkoutSession = async (req, res) => {
       startTime,
       notes,
       exercises,
-      status,
+      status = "in-progress"
     } = req.body;
     console.log('Creating workout session for user:', userId, 'with data:', req.body);
     // Validate routine ID
@@ -1443,6 +1476,9 @@ export const createWorkoutSession = async (req, res) => {
 
     const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
 
+    // pending session
+
+    // console.log("pendingSession",pendingSession)
     // Prevent duplicate sessions for the same routine on the same day
     const existingSession = await WorkoutSession.findOne({
       userId,
@@ -1528,7 +1564,7 @@ export const createWorkoutSession = async (req, res) => {
       notes: notes || '',
       exercises: formattedExercises,
       totalSets,
-      status: status || 'completed',
+      status: "in-progress",
     });
 
     return res.status(201).json({
