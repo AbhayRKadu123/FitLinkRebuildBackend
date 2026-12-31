@@ -458,17 +458,19 @@ export const logWorkout = async (req, res) => {
 
     const userId = req.user.id;
     const pendingSession = await WorkoutSession.findOne({
-      userId,
-      status: "in-progress"
-    });
+    userId,
+    status: "in-progress"
+});
 
-    if (pendingSession) {
-      return res.status(409).json({
+console.log("Pending session:", pendingSession);
+
+if (pendingSession) {
+    return res.status(409).json({
         success: false,
         message: 'Another workout is already in progress. Please finish or cancel your current workout before starting a new one.',
         data: pendingSession,
-      });
-    }
+    });
+}
 
     let {
       routineId,
@@ -533,6 +535,7 @@ export const logWorkout = async (req, res) => {
     const existingSession = await WorkoutSession.findOne({
       userId,
       routineId,
+      status:{$ne:"completed"},
       date: {
         $gte: startOfDay,
         $lte: endOfDay,
@@ -688,7 +691,81 @@ export const logWorkout = async (req, res) => {
     });
   }
 };
+// import WorkoutSession from '../models/WorkoutSession.js';
+export const finishWorkout = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { routineId, startTime, endTime, durationMinutes } = req.body;
+        const { sessionId } = req.params;
 
+        // Validate required fields
+        if (!routineId || !startTime || !endTime || durationMinutes === undefined) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide routineId, startTime, endTime and durationMinutes',
+            });
+        }
+
+        // Find and update existing workout session
+        const workout = await WorkoutSession.findOneAndUpdate(
+            {
+                _id: sessionId,
+                userId,
+                routineId,
+            },
+            {
+                $set: {
+                    startTime: new Date(startTime),
+                    endTime: new Date(endTime),
+                    durationMinutes,
+                    status: 'completed',
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!workout) {
+            return res.status(404).json({
+                success: false,
+                message: 'Workout session not found',
+            });
+        }
+         const userDetails = await User.findById(userId)
+      .select('notificationToken');
+    if (userDetails?.notificationToken) {
+      // await sendTestNotification({
+      //   fcmToken: userDetails.notificationToken,
+      //   title: `🎉 ${title} Routine Created Successfully!`,
+      //   body: 'Your workout routine has been created successfully. Get ready to crush your fitness goals!',
+      // });
+
+      await createNotification({
+    userId: req.user.id,
+    title: '🏆 Workout Completed!',
+    message: 'Amazing work! You have successfully completed your workout. Keep pushing towards your fitness goals!',
+    type: 'workout',
+});
+    }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Workout completed successfully!',
+            data: workout,
+        });
+
+    } catch (error) {
+        console.error('Finish Workout Error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Error finishing workout',
+            error: error.message,
+        });
+    }
+};
 
 // export const logWorkout = async (req, res) => {
 //   try {
@@ -1408,6 +1485,7 @@ export const getTodayWorkoutSession = async (req, res) => {
     const session = await WorkoutSession.findOne({
       userId,
       routineId,
+      status:{$ne:"completed"},
       date: {
         $gte: startOfDay,
         $lte: endOfDay,

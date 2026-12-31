@@ -16,13 +16,14 @@ import {updateWorkoutSession} from '../controllers/workoutcontroller.js';
 import {createWorkoutSession} from '../controllers/workoutcontroller.js';
 import { getWorkoutSessionById } from '../controllers/workoutcontroller.js';
 // import { DeleteExerciseFromRoutine } from '../controllers/workoutcontroller.js';
-import { deleteExerciseFromRoutine } from '../controllers/workoutcontroller.js';
+import { deleteExerciseFromRoutine ,finishWorkout} from '../controllers/workoutcontroller.js';
 // import authMiddleware from "../middleware/"
 import {getWorkoutHistory} from '../controllers/workoutcontroller.js';
 import {getTodayWorkoutSession} from '../controllers/workoutcontroller.js';
 const routineRoutes = express.Router();
 
 // CREATE NEW ROUTINE
+routineRoutes.put('/:sessionId/finish',authMiddleware, finishWorkout);
 routineRoutes.get('/getExercises', authMiddleware, getExercises);
 routineRoutes.put(
   '/:routineId/exercises/:exerciseId/delete',
