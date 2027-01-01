@@ -966,6 +966,10 @@ export const getAllRoutines = async (req, res) => {
     const userId = new mongoose.Types.ObjectId(
       req.user.id
     );
+    const InProgressWorkoutIds = await WorkoutSession.find({
+  userId,
+  status: "in-progress"
+}).distinct("routineId");
 
     const routines = await Routine.aggregate([
       {
@@ -1030,12 +1034,13 @@ export const getAllRoutines = async (req, res) => {
     ]);
 
     // console.log('Routines fetched successfully:', routines[0].exercises[0].exerciseId.muscleGroup);
-
+console.log('In-progress workout IDs:', InProgressWorkoutIds);
     return res.status(200).json({
       success: true,
       message: 'Routines fetched successfully',
       count: routines.length,
       routines,
+      InProgressWorkoutIds
     });
 
   } catch (error) {
