@@ -1662,29 +1662,29 @@ export const createWorkoutSession = async (req, res) => {
 };
 export const getWorkoutHistory = async (req, res) => {
   try {
-    console.log('Fetching workout history for user:')
     const userId = req.user.id;
-    const { filter = 'All Time' } = req.query;
+
+    const {
+      skip = '0',
+      limit = '5',
+      filter = 'All Time',
+    } = req.query;
+
+    const skipCount = Math.max(0, parseInt(skip, 10) || 0);
+    const limitCount = Math.min(100, Math.max(1, parseInt(limit, 10) || 5));
 
     let startDate = null;
     const now = new Date();
 
     // Apply date filter
     if (filter === 'This Month') {
-      startDate = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        1
-      );
-    }
-    else if (filter === 'Last 3 Months') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    } else if (filter === 'Last 3 Months') {
       startDate = new Date(now);
       startDate.setMonth(startDate.getMonth() - 3);
-    }
-    else if (filter === 'This Year') {
+    } else if (filter === 'This Year') {
       startDate = new Date(now.getFullYear(), 0, 1);
-    }
-    else if (filter !== 'All Time') {
+    } else if (filter !== 'All Time') {
       return res.status(400).json({
         success: false,
         message: 'Invalid history filter',
@@ -1701,19 +1701,29 @@ export const getWorkoutHistory = async (req, res) => {
       query.date = { $gte: startDate };
     }
 
-    // Fetch workout sessions
-    const workouts = await WorkoutSession.find(query)
-      .sort({ date: -1 })
-      .lean();
+    // Fetch paginated workout history
+    const [workouts, totalWorkouts, durationResult] = await Promise.all([
+      WorkoutSession.find(query)
+        .sort({ date: -1 })
+        .skip(skipCount)
+        .limit(limitCount)
+        .lean(),
 
-    // Calculate statistics
-    const totalWorkouts = workouts.length;
+      WorkoutSession.countDocuments(query),
 
-    const totalMinutes = workouts.reduce(
-      (total, workout) =>
-        total + (workout.durationMinutes || 0),
-      0
-    );
+      WorkoutSession.aggregate([
+        { $match: query },
+        {
+          $group: {
+            _id: null,
+            totalMinutes: { $sum: '$durationMinutes' },
+          },
+        },
+      ]),
+    ]);
+
+    // Calculate total duration
+    const totalMinutes = durationResult[0]?.totalMinutes || 0;
 
     // Calculate weekly workout trend (last 7 weeks)
     const weeklyTrend = [];
@@ -1721,7 +1731,6 @@ export const getWorkoutHistory = async (req, res) => {
     const currentWeek = new Date(now);
     const day = currentWeek.getDay();
 
-    // Set Monday as start of week
     currentWeek.setDate(
       currentWeek.getDate() - ((day + 6) % 7)
     );
@@ -1734,14 +1743,18 @@ export const getWorkoutHistory = async (req, res) => {
       const weekEnd = new Date(weekStart);
       weekEnd.setDate(weekEnd.getDate() + 7);
 
-      const count = workouts.filter((workout) => {
-        const workoutDate = new Date(workout.date);
+      const weekQuery = {
+        userId,
+        status: 'completed',
+        date: {
+          $gte: startDate && startDate > weekStart
+            ? startDate
+            : weekStart,
+          $lt: weekEnd,
+        },
+      };
 
-        return (
-          workoutDate >= weekStart &&
-          workoutDate < weekEnd
-        );
-      }).length;
+      const count = await WorkoutSession.countDocuments(weekQuery);
 
       weeklyTrend.push({
         week: `W${7 - i}`,
@@ -1774,6 +1787,14 @@ export const getWorkoutHistory = async (req, res) => {
         weeklyTrend,
 
         history,
+
+        pagination: {
+          skip: skipCount,
+          limit: limitCount,
+          total: totalWorkouts,
+          totalPages: Math.ceil(totalWorkouts / limitCount),
+          hasMore: skipCount + workouts.length < totalWorkouts,
+        },
       },
     });
 
