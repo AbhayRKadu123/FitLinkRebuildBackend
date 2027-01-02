@@ -1,10 +1,10 @@
 import {
     uploadProfileImage, getWorkoutReminder,
-    updateWorkoutReminder,changePassword, getProfileData, GetUserDetail, UpdateUserGoals, GetUserGoals, getWorkoutStatistics
+    updateWorkoutReminder,getMyActivity,changePassword, getProfileData, GetUserDetail, UpdateUserGoals, GetUserGoals, getWorkoutStatistics
 } from "../controllers/ProfileController.js";
 import express from 'express';
 import authMiddleware from "../middleware/authMiddleware.js";
-
+// import getMyActivity from "../controllers/ActivityController.js";
 import multer from 'multer';
 
 
@@ -13,7 +13,7 @@ import multer from 'multer';
 import { updateProfileData } from "../controllers/ProfileController.js";
 const userRoutes = express.Router();
 userRoutes.get('/getweightstatistics', authMiddleware, getWorkoutStatistics);
-
+userRoutes.get('/my-activity', authMiddleware, getMyActivity);
 userRoutes.get('/workout-reminder', authMiddleware, getWorkoutReminder);
 
 userRoutes.put('/workout-reminder', authMiddleware, updateWorkoutReminder);

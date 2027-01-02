@@ -12,6 +12,7 @@ import fcmrouter from './routes/NotificationRoute.js';
 import './config/firebase.js';
 import { startWorkoutReminderCron } from './cron/workoutReminderCron.js';
 import { seedFoodItems } from './utils/foodItems.js';
+import postrouter from './routes/postRoutes.js';
 // import nutritionRoutes from './routes/nutritionRoutes.js';
 import nutritionrouter from './routes/nutritionRoutes.js';
 import { startNotificationJob } from './jobs/notificationJob.js';
@@ -30,6 +31,9 @@ app.get('/', async (req, res) => {
 });
 app.use('/api/homepagedata',homepagerouter)
 app.use('/api/notifications', fcmrouter);
+// postrouter
+app.use('/api/notifications', fcmrouter);
+app.use('/api/posts', postrouter);  
 
 app.use('/api/userinfo', userRoutes);
 

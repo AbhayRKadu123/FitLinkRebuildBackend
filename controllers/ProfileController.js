@@ -6,6 +6,65 @@ import cloudinary from '../config/cloudinary.js';
 import WorkoutSession from '../models/WorkoutSession.js';
 import GetUserDetails from '../utils/GetUserDetails.js';
 // import User from '../models/User.js';
+
+import Post from '../models/Post.js';
+
+export const getMyActivity = async (req, res) => {
+  try {
+    const { type } = req.query;
+    const userId = req.user.id;
+    console.log('Get My Activity:', { type, userId });
+
+    if (type === 'posts') {
+      const page = Math.max(parseInt(req.query.page) || 1, 1);
+      const limit = Math.min(Math.max(parseInt(req.query.limit) || 9, 1), 30);
+      const skip = (page - 1) * limit;
+
+      const filter = {
+        userId,
+        postType: 'image',
+      };
+
+      const [posts, totalPosts] = await Promise.all([
+        Post.find(filter)
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .select('imageUrl caption createdAt')
+          .lean(),
+
+        Post.countDocuments(filter),
+      ]);
+console.log('Get My Activity - Posts:', { posts, totalPosts });
+      return res.status(200).json({
+        success: true,
+        type: 'posts',
+        posts,
+        pagination: {
+          currentPage: page,
+          limit,
+          totalPosts,
+          totalPages: Math.ceil(totalPosts / limit),
+          hasNextPage: page * limit < totalPosts,
+          hasPrevPage: page > 1,
+        },
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid type. Use posts.',
+    });
+
+  } catch (error) {
+    console.log('Get My Activity Error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch activity',
+    });
+  }
+};
 export const getProfileData = async (req, res) => {
   try {
     const userId = req.user.id;
